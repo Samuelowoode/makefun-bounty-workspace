@@ -1,13 +1,17 @@
-// A valid entry that evaluates nothing: 0 for every formula cell of every workbook, in the stated format and worth
-// no points. The formula subset is generator/subject/SPEC.md in the kit.
-// Local run: mkdir -p out && MAKEFUN_INPUT_DIR=practice/input MAKEFUN_OUTPUT_DIR=out node starter/main.ts
+// Evaluate every formula cell using the supplied tiny-spreadsheet evaluator.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
-const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-for (const id of readdirSync(I).sort()) {
-  const lines = readFileSync(join(I, id, 'workbook.txt'), 'utf8').split('\n');
-  const formulas = lines.filter((l) => l.includes('\t=')).map((l) => l.slice(0, l.indexOf('\t')));
-  mkdirSync(join(O, id), { recursive: true });
-  writeFileSync(join(O, id, 'values.txt'), formulas.map((ref) => `${ref}\t0\n`).join(''));
+import { evaluateWorkbook } from './sheet.mjs';
+
+const inputDir = process.env.MAKEFUN_INPUT_DIR ?? '/input';
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+for (const id of readdirSync(inputDir).sort()) {
+  const workbookPath = join(inputDir, id, 'workbook.txt');
+  const workbook = readFileSync(workbookPath, 'utf8');
+  const answers = evaluateWorkbook(workbook);
+  const instanceOutput = join(outputDir, id);
+  mkdirSync(instanceOutput, { recursive: true });
+  const lines = answers.map(([ref, value]) => `${ref}\t${value}\n`).join('');
+  writeFileSync(join(instanceOutput, 'values.txt'), lines);
 }
